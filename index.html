@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nepali BS Calendar</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  body {
+    background: linear-gradient(to right, #a8edea, #fed6e3);
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .calendar-day {
+    border: 1px solid rgba(0,0,0,0.1);
+    height: 120px;
+    padding: 5px;
+    background-color: #ffffffcc;
+    transition: background 0.3s;
+    border-radius: 8px;
+    margin: 2px;
+  }
+  .calendar-day:hover {
+    background-color: #d4f3ef;
+  }
+  .day-number {
+    font-weight: bold;
+    color: #2c786c;
+  }
+  .tithi {
+    font-size: 0.8rem;
+    color: #ff914d;
+  }
+  .ad-date {
+    font-size: 0.75rem;
+    color: #4f4f4f;
+  }
+  .today-highlight {
+    background-color: #ffeb99 !important;
+  }
+  #yearTitle {
+    background: #2c786c;
+    color: white;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .btn-primary {
+    background-color: #00bfa6;
+    border: none;
+  }
+  .btn-primary:hover {
+    background-color: #009d88;
+  }
+  .btn-secondary {
+    background-color: #ff914d;
+    border: none;
+  }
+  .btn-secondary:hover {
+    background-color: #e67e3d;
+  }
+</style>
+</head>
+<body>
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <button id="prevYear" class="btn btn-secondary">« Year</button>
+    <div>
+      <button id="prevMonth" class="btn btn-primary">◀</button>
+      <span id="monthYear" class="mx-3 h4"></span>
+      <button id="nextMonth" class="btn btn-primary">▶</button>
+    </div>
+    <button id="nextYear" class="btn btn-secondary">Year »</button>
+  </div>
+  <div id="yearTitle" class="text-center h3 mb-3">
+    <span id="yearText"></span>
+    <button class="btn btn-sm btn-light ms-3" onclick="editYear()">Edit Year</button>
+  </div>
+  <div class="mb-3 text-center">
+    <button id="todayBtn" class="btn btn-warning">Today's Date</button>
+  </div>
+  <div class="row text-center fw-bold">
+    <div class="col">Sun</div><div class="col">Mon</div><div class="col">Tue</div><div class="col">Wed</div><div class="col">Thu</div><div class="col">Fri</div><div class="col">Sat</div>
+  </div>
+  <div id="calendar" class="row g-0"></div>
+</div>
+<script>
+const monthNames = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+
+let currentBSYear = 2082;
+let currentBSMonth = 1;
+let startADMap = {
+  2082: new Date(2025, 3, 14),
+  2083: new Date(2026, 3, 14)
+};
+let monthData = {};
+
+function getADYearRange(bsYear) {
+  const startAD = startADMap[bsYear] || new Date();
+  const endAD = new Date(startAD);
+  endAD.setFullYear(startAD.getFullYear() + 1);
+  endAD.setDate(endAD.getDate() - 1);
+  return `${startAD.getFullYear()}-${endAD.getFullYear()}`;
+}
+
+function renderCalendar(highlightToday = false) {
+  const startAD = new Date(startADMap[currentBSYear] || Date.now());
+  startAD.setMonth(startAD.getMonth() + (currentBSMonth - 1));
+
+  const daysInMonth = monthData[`${currentBSYear}-${currentBSMonth}`]?.days || 30;
+  document.getElementById('yearText').innerText = `BS ${currentBSYear} / ${getADYearRange(currentBSYear)} AD`;
+  document.getElementById('monthYear').innerText = `${monthNames[currentBSMonth-1]}`;
+
+  const startWeekday = startAD.getDay();
+  const calendar = document.getElementById('calendar');
+  calendar.innerHTML = '';
+
+  for (let i=0; i<startWeekday; i++) {
+    calendar.appendChild(document.createElement('div')).classList.add('col','calendar-day');
+  }
+
+  for (let day=1; day<=daysInMonth; day++) {
+    const col = document.createElement('div');
+    col.classList.add('col','calendar-day');
+    const adDate = new Date(startAD);
+    adDate.setDate(startAD.getDate() + day - 1);
+    col.innerHTML = `<div class='day-number'>${day}</div>
+                     <div class='ad-date'>${adDate.toLocaleString('default',{month:'short'})} ${adDate.getDate()}</div>
+                     <div class='tithi'>${monthData[`${currentBSYear}-${currentBSMonth}`]?.tithis?.[day] || ''}</div>
+                     <button class='btn btn-sm btn-link p-0 mt-1' onclick='editTithi(${day})'>Edit</button>`;
+    if (highlightToday) {
+      const today = new Date();
+      if (adDate.toDateString() === today.toDateString()) {
+        col.classList.add('today-highlight');
+      }
+    }
+    calendar.appendChild(col);
+  }
+}
+
+function editTithi(day) {
+  const newTithi = prompt('Enter tithi for BS ' + day, monthData[`${currentBSYear}-${currentBSMonth}`]?.tithis?.[day] || '');
+  if (!monthData[`${currentBSYear}-${currentBSMonth}`]) monthData[`${currentBSYear}-${currentBSMonth}`] = {};
+  if (!monthData[`${currentBSYear}-${currentBSMonth}`].tithis) monthData[`${currentBSYear}-${currentBSMonth}`].tithis = {};
+  monthData[`${currentBSYear}-${currentBSMonth}`].tithis[day] = newTithi;
+  saveData();
+  renderCalendar();
+}
+
+function editYear() {
+  const bs = prompt('Enter BS year', currentBSYear);
+  const adStart = prompt('Enter AD start date for Baisakh 1 (YYYY-MM-DD)', startADMap[bs]?.toISOString().slice(0,10) || '');
+  if (bs && adStart) {
+    currentBSYear = parseInt(bs);
+    startADMap[bs] = new Date(adStart);
+    saveData();
+    renderCalendar();
+  }
+}
+
+function saveData() {
+  localStorage.setItem('monthData', JSON.stringify(monthData));
+  localStorage.setItem('startADMap', JSON.stringify(Object.fromEntries(Object.entries(startADMap).map(([y,d])=>[y,d.toISOString()]))));
+}
+
+function loadData() {
+  monthData = JSON.parse(localStorage.getItem('monthData') || '{}');
+  const map = JSON.parse(localStorage.getItem('startADMap') || '{}');
+  for (let y in map) startADMap[y] = new Date(map[y]);
+}
+
+document.getElementById('prevMonth').onclick = ()=>{
+  currentBSMonth--;
+  if (currentBSMonth < 1) { currentBSMonth = 12; currentBSYear--; }
+  renderCalendar();
+};
+document.getElementById('nextMonth').onclick = ()=>{
+  currentBSMonth++;
+  if (currentBSMonth > 12) { currentBSMonth = 1; currentBSYear++; }
+  renderCalendar();
+};
+document.getElementById('prevYear').onclick = ()=>{ currentBSYear--; renderCalendar(); };
+document.getElementById('nextYear').onclick = ()=>{ currentBSYear++; renderCalendar(); };
+
+document.getElementById('todayBtn').onclick = ()=>{ renderCalendar(true); };
+
+loadData();
+renderCalendar();
+</script>
+</body>
+</html>
